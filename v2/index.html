@@ -288,6 +288,7 @@ textarea:focus{outline:3px solid var(--accent);outline-offset:1px}
             <button class="opt" role="switch" data-k="hl">다음 글쇠 강조<span class="sw"></span></button>
           </div>
           <div class="sec"><h3>효과음</h3>
+            <button class="opt" role="switch" data-k="sMenu">메뉴를 누를 때 소리 (뾱)<span class="sw"></span></button>
             <button class="opt" role="switch" data-k="sOk">맞게 쳤을 때 소리<span class="sw"></span></button>
             <button class="opt" role="switch" data-k="sBad">틀렸을 때 소리<span class="sw"></span></button>
             <button class="opt" role="switch" data-k="sDone">다 쳤을 때 소리<span class="sw"></span></button>
@@ -445,7 +446,7 @@ const $=id=>document.getElementById(id);
 const stage=$('stage');
 const LS='typing-practice-v2',LSW='typing-practice-words-v1';
 const WORD_RE=/^[가-힣]+( [가-힣]+)*$/;
-const DEF={hl:true,sOk:true,sBad:true,sDone:true,speak:true,sayChar:true,sayWord:true,liveAcc:false,speed:false,best:{}};
+const DEF={hl:true,sMenu:true,sOk:true,sBad:true,sDone:true,speak:true,sayChar:true,sayWord:true,liveAcc:false,speed:false,best:{}};
 let set=load();
 function load(){
   try{
@@ -492,6 +493,22 @@ function unlockAudio(){
     if(AC&&AC.state==='suspended')AC.resume();
   }catch(e){}
 }
+function popSound(){
+  /* 메뉴 선택음: 420Hz에서 1410Hz로 빠르게 올라가는 짧은 '뾱' */
+  if(!AC||!set.sMenu)return;
+  try{
+    const t=AC.currentTime,len=0.11;
+    const o=AC.createOscillator(),g=AC.createGain();
+    o.type='sine';
+    o.frequency.setValueAtTime(420,t);
+    o.frequency.linearRampToValueAtTime(1410,t+len);
+    g.gain.setValueAtTime(0.0001,t);
+    g.gain.linearRampToValueAtTime(0.16,t+0.006);
+    g.gain.exponentialRampToValueAtTime(0.0001,t+len);
+    o.connect(g);g.connect(AC.destination);
+    o.start(t);o.stop(t+len+0.02);
+  }catch(e){}
+}
 function tone(f,d,type,vol,delay){
   if(!AC)return;
   try{
@@ -512,6 +529,11 @@ const snd={
   round(){if(set.sDone)[523,659,784,1047].forEach((f,i)=>tone(f,i===3?0.45:0.16,'sine',0.15,i*0.12))}
 };
 document.addEventListener('pointerdown',unlockAudio,true);
+const MENU_SEL='.level, #topics .card, .pick, #switchBtn, #againBtn, #nextBtn, #listBtn, #pickClose, #closeSet, [data-tab]';
+document.addEventListener('click',e=>{
+  const b=e.target.closest&&e.target.closest(MENU_SEL);
+  if(b&&!b.disabled){unlockAudio();popSound()}
+},true);
 document.addEventListener('keydown',unlockAudio,true);
 
 /* 읽어 주기: 기기의 한국어 음성 */
@@ -545,7 +567,7 @@ function longPress(el,ms,action,hint){
     if(t)return;
     el.style.setProperty('--hold',ms+'ms');
     el.classList.add('holding');
-    t=setTimeout(()=>{t=0;el.classList.remove('holding');action()},ms);
+    t=setTimeout(()=>{t=0;el.classList.remove('holding');popSound();action()},ms);
   });
   const cancel=()=>{if(t){clearTimeout(t);t=0;el.classList.remove('holding');toast(hint)}};
   ['pointerup','pointerleave','pointercancel'].forEach(x=>el.addEventListener(x,cancel));
