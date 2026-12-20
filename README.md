@@ -7,15 +7,19 @@
 - 자판은 짧은 ‘탁’, 메뉴는 ‘뾱’ 효과음 사용
 - 아이패드 기기 음성을 우선 사용하고 필요할 때 내장 음성 파일 사용
 
-정적 웹앱입니다. `index.html`, `hangul-shapes.js`, `clips.js`, `reading.wav`, `check.wav`, `keycap.png`를 같은 폴더에서 웹 서버로 제공하세요.
+두 버전이 폴더로 나뉘어 있습니다.
 
-`hangul-shapes.js`에는 초성·중성·종성별 한글 윤곽이 들어 있습니다. 글꼴 윤곽의 라이선스는 `OFL-NotoSansKR.txt`를 참고하세요.
+- `v1_gpt/`: 원래 앱. `index.html`, `hangul-shapes.js`, `clips.js`, `reading.wav`, `check.wav`, `keycap.png`가 같은 폴더에 있어야 합니다.
+- `v2_claude/`: 새 화면 버전. `index.html` 하나로 열립니다.
+- 맨 위 `index.html`은 두 버전으로 가는 첫 화면이고, 예전 학생용 링크(`#sets=…`)는 `v1_gpt/`로 그대로 보냅니다.
+
+`v1_gpt/hangul-shapes.js`에는 초성·중성·종성별 한글 윤곽이 들어 있습니다. 글꼴 윤곽의 라이선스는 `OFL-NotoSansKR.txt`를 참고하세요.
 
 윤곽을 다시 생성하려면 Noto Sans KR 가변 글꼴과 `harfbuzzjs`를 준비한 뒤 `tools/build-hangul-shapes.mjs`의 사용법을 따르세요.
 
-## 새 화면 버전 (`v2/`)
+## 새 화면 버전 (`v2_claude/`)
 
-`v2/index.html`은 다른 파일 없이 혼자 열리는 새 화면 버전입니다.
+`v2_claude/index.html`은 다른 파일 없이 혼자 열리는 새 화면 버전입니다.
 
 - 1단계: 가~하 글자별 낱말, 연습 중 '첫 글자 바꾸기'로 글자 이동
 - 2단계: 주제별 스테이지 1(받침까지)·스테이지 2(쌍자음·받침·겹모음), '주제 바꾸기'로 주제 이동
