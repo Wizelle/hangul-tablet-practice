@@ -1,0 +1,1272 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>태블릿 한글 자판 연습</title>
+<link rel="icon" href="keycap.png" type="image/png">
+<link rel="apple-touch-icon" href="keycap.png">
+<style>
+  * { box-sizing: border-box }
+  body { margin: 0; background: #f4f7f2; color: #192d25; font: 17px system-ui, sans-serif }
+  main { width: min(940px, 100%); margin: auto; padding: clamp(12px, 3vw, 36px) }
+  h1 { margin: 0 0 16px; font-size: clamp(24px, 4vw, 36px) }
+  h1::before { content: "ㄱ"; display: inline-grid; place-items: center; vertical-align: .12em; margin-right: .38em; width: 1.5em; height: 1.4em; border-radius: .35em; background: #bdecd8; color: #175943; font-size: .72em; box-shadow: 0 .15em #57a98a }
+  p { margin: 8px 0 16px }
+  button, textarea, input { font: inherit }
+  button { cursor: pointer; touch-action: manipulation }
+  button:focus-visible, textarea:focus-visible, input:focus-visible { outline: 3px solid #397964; outline-offset: 3px }
+  .panel { background: white; padding: clamp(14px, 3vw, 28px); border-radius: 20px }
+  textarea, input { width: 100%; padding: 12px; border: 1px solid #82968c; border-radius: 9px; margin: 8px 0 12px }
+  textarea { min-height: calc(8em * 1.5 + 28px); line-height: 1.5; resize: vertical }
+  .actions { display: flex; gap: 8px; flex-wrap: wrap }
+  .action { border: 0; color: white; background: #235e4b; padding: 11px 16px; border-radius: 9px }
+  a.action { text-decoration: none }
+  .secondary { background: #e2ece5; color: #192d25 }
+  .top { display: flex; justify-content: space-between; align-items: baseline; gap: 12px }
+  .exercise { text-align: center; margin: 10px auto 14px; overflow-wrap: anywhere }
+  .word { font-size: clamp(35px, 8vh, 72px); font-weight: 800; letter-spacing: .08em; background: #e0f4eb; border: 2px solid #a0cdbb; border-radius: 18px; padding: .12em .25em; margin-bottom: 8px }
+  .syllable { display: inline-block; width: 1em; height: 1em; margin: .08em .025em; vertical-align: middle }
+  .syllable.space-mark { width: .4em }
+  .teacher-button, .home-link { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; touch-action: none }
+  .holding { position: relative; isolation: isolate; overflow: hidden }
+  .holding::before { content: ''; position: absolute; inset: 0; z-index: -1; background: #70c9a4; transform-origin: left; animation: hold 2s linear forwards }
+  @keyframes hold { from { transform: scaleX(0) } to { transform: scaleX(1) } }
+  .current { box-shadow: 0 .055em #192d25 }
+  #hint { min-height: 1.5em; margin: 0 }
+  .keyboard { display: grid; gap: 6px }
+  .row { display: flex; justify-content: center; gap: 5px }
+  .key { min-width: 0; flex: 0 1 9%; height: clamp(39px, 10vh, 78px); border: 1px solid #a4b6aa;
+    background: white; color: #192d25; border-radius: 9px; font-size: clamp(18px, 4.4vw, 34px); font-weight: 700; padding: 0 }
+  .shift { flex-basis: 13%; font-size: clamp(11px, 2vw, 17px) }
+  .space { flex-basis: 44%; font-size: 17px }
+  .key.next { background: #ffdc68; border: 2px solid #745400 }
+  .key[aria-pressed="true"] { box-shadow: inset 0 0 0 2px #235e4b }
+  #finished { text-align: center; margin-top: 28px }
+  #notice { min-height: 1.5em }
+  @media (orientation: landscape) {
+    main:has(#student:not([hidden])) {
+      min-height: 100vh;
+      min-height: 100svh;
+      width: min(1280px, 100%);
+      padding-inline: clamp(10px, 2vw, 26px);
+      display: grid;
+      align-content: center;
+    }
+    #student { min-width: 0 }
+    .word { font-size: clamp(42px, 11vh, 96px) }
+    .key { flex-basis: calc((100% - 45px) / 10); height: clamp(46px, 13vh, 110px); font-size: clamp(24px, 5vw, 48px) }
+    .shift { flex-basis: 13%; font-size: clamp(15px, 2.4vw, 23px) }
+    .space { flex-basis: 50%; font-size: clamp(18px, 2.6vw, 27px) }
+  }
+  @media (max-height: 540px) and (orientation: landscape) {
+    main { padding-block: 8px }
+    h1 { margin-bottom: 4px; font-size: 20px }
+    .exercise { margin-block: 3px 7px }
+    .word { font-size: clamp(36px, 10vh, 52px) }
+    .keyboard { gap: 4px }
+  }
+  body { position: relative; min-height: 100vh; min-height: 100svh }
+  main:has(#student:not([hidden])) { padding-bottom: max(30px, env(safe-area-inset-bottom) + 26px) }
+  .credit {
+    position: absolute;
+    right: max(14px, env(safe-area-inset-right));
+    bottom: max(6px, env(safe-area-inset-bottom));
+    font-size: 12px;
+    line-height: 16px;
+    color: #52695e;
+  }
+  #lessons:not([hidden]) {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    grid-template-rows: auto repeat(7, 1fr);
+    gap: clamp(5px, 1vh, 10px);
+    padding: 10px;
+    background: #def0e7;
+    border-radius: 18px;
+  }
+  #lessons strong { grid-column: 1 / -1; text-align: center; color: #195741; padding: 3px }
+  #lessons button {
+    position: relative;
+    border: 1px solid #b6d5c7;
+    border-radius: 12px;
+    background: #fff;
+    font-weight: 700;
+    font-size: clamp(22px, 3vw, 34px);
+    color: #204735;
+    padding: 0;
+    min-height: 44px;
+  }
+  #lessons [aria-current="true"] { background: #176149; border-color: #176149; color: white }
+  #lessons .complete::after { content: '✓'; font-size: 14px; position: absolute; right: 4px; top: 0 }
+  .basic .workspace { display: grid; grid-template-columns: clamp(132px, 16vw, 200px) minmax(0,1fr); gap: 2vw }
+  .basic .exercise { margin-top: 0 }
+  .basic #progress { color: #175943; font-weight: 700; font-size: clamp(17px, 2vw, 23px) }
+  .basic .top { align-items: center; margin-bottom: 2vh }
+  .basic h1 { margin: 0 }
+  #finished {
+    align-self: center;
+    background: #e0f4eb;
+    border: 2px solid #a0cdbb;
+    border-radius: 22px;
+    padding: clamp(20px, 5vh, 56px) 12px;
+    margin: 0;
+  }
+  #result { font-size: clamp(24px, 3.6vw, 44px); margin: 0; word-break: keep-all }
+  #achieved { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin: 4vh auto }
+  #achieved:empty { display: none }
+  #achieved span { background: white; border-radius: 12px; padding: 10px; font-size: clamp(17px, 2.3vw, 28px); font-weight: 700 }
+  #achieved span::before { content: '✓'; color: #187655; margin-right: 5px }
+  #restart { padding: 16px 32px; font-size: clamp(21px, 3vw, 32px); font-weight: 700; border-radius: 16px; box-shadow: 0 5px #124532 }
+  #confetti { position: fixed; inset: 0; overflow: hidden; pointer-events: none; z-index: 2 }
+  #confetti i { position: absolute; top: 72%; width: 10px; height: 17px; border-radius: 2px }
+  .basic .key { height: clamp(43px, 11.5svh, 106px) }
+  .basic .key:not(.shift):not(.space) { font-size: clamp(23px, 4vw, 46px) }
+  @media (max-width: 690px), (orientation: portrait) {
+    .basic .workspace { grid-template-columns: 1fr }
+    #lessons:not([hidden]) { grid-template-columns: repeat(7, 1fr); grid-template-rows: auto 1fr 1fr; padding: 6px }
+    .basic .top { flex-wrap: wrap; gap: 6px }
+    .basic .top h1 { font-size: 20px }
+    .basic #back { padding: 8px; font-size: 14px }
+    .basic .key { height: clamp(42px, 8svh, 76px) }
+  }
+  #home:not([hidden]) { min-height: calc(100svh - 76px); display: grid; align-content: center; text-align: center; padding-block: 64px }
+  #home h1 { font-size: clamp(25px, 5.6vw, 64px); letter-spacing: -.05em; margin-bottom: clamp(30px, 7vh, 64px) }
+  #home h1::before { display: none }
+  .levels { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(16px, 3vw, 36px) }
+  .level { display: grid; justify-items: center; align-content: center; gap: 28px; padding: 28px 8px;
+    min-height: clamp(200px, 34vh, 310px); color: #174936; border: 2px solid #99cbb4;
+    border-radius: 28px; background: #daf3e7; box-shadow: 0 7px #b4d9c8; font-weight: 800; font-size: clamp(26px, 3.6vw, 40px) }
+  .level:active { transform: translateY(4px); box-shadow: none }
+  #levelTwo { background: #e3efff; border-color: #abc8e7; box-shadow: 0 7px #bfd5ec; color: #214b79 }
+  .samples { display: flex; gap: clamp(6px, 1vw, 14px); align-items: center }
+  .samples span { display: inline-block; padding: .18em .31em; border-radius: .28em; background: white;
+    box-shadow: 0 .09em #0002; font-size: clamp(34px, 5vw, 58px) }
+  #levelTwo .samples span { font-size: clamp(21px, 3.4vw, 36px); padding: .35em .38em }
+  .home-link { color: #174936; border: 1px solid #83b79e; font-weight: 700; min-height: 44px }
+  .header-links { display: flex; gap: 8px; align-items: center }
+  #student .top { align-items: center; flex-wrap: wrap; margin-bottom: 10px }
+  #student h1 { margin: 0; font-size: clamp(20px, 3vw, 34px) }
+  #word { display: block; width: 100%; color: inherit; font-family: inherit; line-height: normal }
+  #voiceStatus { color: #7a410f; font-size: 15px }
+  #soundOptions { position: absolute; top: 16px; right: 3vw; display: flex; gap: 8px; align-items: center }
+  #soundOptions > * { min-height: 44px; font-weight: 700 }
+  #deviceVoice { display: flex; align-items: center; gap: 6px; font-size: 16px }
+  #deviceVoice[hidden] { display: none }
+  #preferDevice { width: 20px; height: 20px; margin: 0; accent-color: #176149 }
+  #soundReport { position: absolute; top: 66px; right: 3vw; font-size: 15px }
+  #listen { font-size: 21px; padding: 6px 10px; min-height: 44px }
+  #startAudio:not([hidden]) { position: fixed; inset: 0; z-index: 5; background: #f4f7f2; display: grid; place-content: center }
+  #startAudio button { font-size: clamp(23px, 4vw, 40px); padding: 24px 32px; font-weight: 700; border-radius: 20px }
+  #teacher .top { align-items: center; justify-content: flex-start; margin-bottom: 16px }
+  #topics:not([hidden]) { min-height: calc(100svh - 76px); display: grid; align-content: center; gap: clamp(16px, 4vh, 40px) }
+  #topics .top { align-items: center; flex-wrap: wrap }
+  #topics h1 { margin: 0; font-size: clamp(21px, 3.5vw, 36px) }
+  #topicList { display: flex; flex-wrap: wrap; justify-content: center; gap: clamp(14px, 2.5vw, 26px) }
+  #topicList button { position: relative; flex: 0 0 30%; min-height: clamp(124px, 28svh, 230px); padding: 10px; gap: 8px; font-size: clamp(21px, 3.4vw, 34px) }
+  #topicList button:nth-child(2n) { background: #e3efff; border-color: #abc8e7; box-shadow: 0 7px #bfd5ec; color: #214b79 }
+  #topicList button:nth-child(3n) { background: #fff2d2; border-color: #ead093; box-shadow: 0 7px #e5ca8e; color: #714711 }
+  #topicList span { font-size: clamp(42px, 10svh, 82px); line-height: 1.2 }
+  #topicList .complete::after { content: '✓'; position: absolute; top: 8px; right: 8px; background: #176149; color: white; border-radius: 50%; width: 1.5em; line-height: 1.5; font-size: 22px }
+  @media (max-width: 580px) { #topicList button { flex-basis: 45%; min-height: 18svh } }
+  @media (orientation: landscape) and (min-height: 541px) {
+    main:has(#student:not([hidden])) { padding-top: 1.5svh }
+    #student:not(.basic) .key { height: clamp(46px, 12svh, 110px) }
+  }
+  #teacher h1 { margin: 0 }
+  main:has(#teacher:not([hidden])) { width: min(1240px, 100%); padding: clamp(12px, 2vw, 26px) }
+  #teacher .top { justify-content: space-between; flex-wrap: wrap }
+  #teacher .panel { padding: clamp(10px, 1.6vw, 20px) }
+  #columns { display: grid; grid-template-columns: repeat(5, minmax(130px,1fr)); gap: 10px; overflow-x: auto; margin-bottom: 14px }
+  .column { min-width: 0; display: grid; gap: 8px; text-align: center }
+  .column h2 { margin: 0; font-size: clamp(19px, 2.2vw, 26px) }
+  .word-set { background: #e1f6ec; color: #16533d; border: 1px solid #a1d6be; padding: 6px 8px 8px; border-radius: 15px; display: grid; gap: 4px; min-width: 0 }
+  .word-set.hard { background: #e5f0ff; color: #204f85; border-color: #adc9ed }
+  .word-set input { min-width: 0; margin: 0; text-align: center; padding: 2px 4px; height: clamp(32px, 4.9svh, 46px); font-size: clamp(16px, 1.85vw, 22px); border: 1px solid #0002; color: #192d25 }
+  .word-set input:focus { outline: 2px solid currentColor; outline-offset: 0 }
+  #resetWords { margin-left: auto }
+  #teacher .panel > p { margin: 0 0 10px }
+  #teacher #notice { margin: 8px 0 0 }
+  #notice:empty { display: none }
+  @media (min-height: 651px) and (max-height: 820px) and (orientation: landscape) {
+    main:has(#teacher:not([hidden])) { padding-block: 8px }
+    #teacher .top, #columns { margin-bottom: 8px }
+    #teacher .panel { padding-block: 8px }
+    .word-set { gap: 3px; padding-block: 4px }
+    .word-set input { height: 4.7svh }
+  }
+  @media (max-height: 650px) and (orientation: landscape) {
+    main:has(#teacher:not([hidden])) { padding: 4px 8px }
+    #teacher .top, #columns { margin-bottom: 8px }
+    #teacher .panel { padding: 8px }
+    #teacher p { margin: 0 0 8px }
+    #teacher h1 { font-size: 24px }
+    .column { gap: 4px }
+    .word-set { padding: 2px 5px 4px; gap: 2px; font-size: 15px }
+    .word-set input { height: clamp(24px, 4.8svh, 31px); font-size: 16px }
+  }
+  @media (max-width: 600px) {
+    .levels { grid-template-columns: 1fr }
+    .level { min-height: 155px; gap: 18px; padding: 18px 8px }
+    #student .top { gap: 4px }
+    #student .action, .home-link { padding: 8px; font-size: 14px }
+  }
+</style>
+<main>
+  <section id="home" hidden>
+    <div id="soundOptions">
+      <label id="deviceVoice" hidden><input type="checkbox" id="preferDevice" checked>기기 음성</label>
+      <button id="soundCheck" class="action secondary" type="button">🔊 소리 확인</button>
+    </div>
+    <span id="soundReport" role="status"></span>
+    <h1>태블릿 한글 자판 연습</h1>
+    <div class="levels">
+      <button class="level" id="levelOne">
+        1단계
+        <span class="samples"><span>가</span><span>나</span><span>다</span></span>
+      </button>
+      <button class="level" id="levelTwo">
+        2단계
+        <span class="samples"><span>동물</span><span>악기</span><span>색깔</span></span>
+      </button>
+    </div>
+    <small class="credit">Created by Wiz (2026)</small>
+  </section>
+  <section id="topics" hidden>
+    <div class="top">
+      <div class="header-links">
+        <h1>2단계 주제 선택</h1>
+        <button class="action secondary home-link" type="button">처음으로</button>
+      </div>
+      <button class="action secondary teacher-button" type="button">교사용</button>
+    </div>
+    <div id="topicList"></div>
+    <small class="credit">Created by Wiz (2026)</small>
+  </section>
+  <section id="teacher" hidden>
+    <div class="top">
+      <div class="header-links">
+        <h1>2단계 낱말 변경</h1>
+        <button class="action secondary home-link">처음으로</button>
+      </div>
+      <button class="action secondary" id="toTopics">주제 선택</button>
+    </div>
+    <div class="panel">
+      <p>바꿀 낱말을 눌러 수정하세요. 빈칸은 건너뛰고 각 묶음 안에서만 순서를 섞어요.</p>
+      <div id="columns"></div>
+      <details id="previous" hidden>
+        <summary>이전에 저장한 낱말</summary>
+        <p id="previousWords"></p>
+      </details>
+      <div class="actions">
+        <button class="action" id="saveWords">이 기기에 저장</button>
+        <button class="action" id="share" type="button">2단계 학생용 링크 만들기</button>
+        <button class="action secondary" id="resetWords" type="button">초기화</button>
+      </div>
+      <div id="shareBox" hidden>
+        <label for="link">학생용 링크</label>
+        <input id="link" readonly>
+        <div class="actions">
+          <a class="action" id="openLink" target="_blank" rel="noopener">학생용 링크 열기</a>
+          <button class="action secondary" id="copy" type="button">링크 복사</button>
+        </div>
+      </div>
+      <p id="notice" role="status"></p>
+    </div>
+  </section>
+  <section id="student" hidden>
+    <div class="top">
+      <div class="header-links">
+        <h1>한글 자판 연습</h1>
+        <button type="button" class="action secondary home-link">처음으로</button>
+      </div>
+      <div class="header-links">
+        <span id="progress"></span>
+        <button id="listen" class="action secondary" aria-label="낱말 다시 듣기">🔊</button>
+      </div>
+      <button id="back" class="action secondary teacher-button" type="button">교사용</button>
+    </div>
+    <div class="workspace">
+    <nav id="lessons" aria-label="시작 글자 선택" hidden><strong>1단계</strong></nav>
+    <div id="practice">
+      <div class="exercise">
+        <button id="word" class="word" type="button"></button>
+        <div id="voiceStatus" role="status"></div>
+        <p id="hint" role="status"></p>
+      </div>
+      <div id="keyboard" class="keyboard" aria-label="한글 두벌식 자판" role="group"></div>
+    </div>
+    <div id="finished" hidden>
+      <div id="confetti" aria-hidden="true"></div>
+      <h2 id="result" aria-live="polite">모든 낱말을 다 쳤어요!</h2>
+      <div id="achieved"></div>
+      <button class="action" id="restart" type="button">처음부터 다시 연습</button>
+    </div>
+    </div>
+    <small class="credit">Created by Wiz (2026)</small>
+  </section>
+  <div id="startAudio" hidden><button class="action" id="startWithSound">🔊 소리 켜고 시작하기</button></div>
+</main>
+<script src="clips.js"></script>
+<script>
+  const initial = 'ㄱ ㄲ ㄴ ㄷ ㄸ ㄹ ㅁ ㅂ ㅃ ㅅ ㅆ ㅇ ㅈ ㅉ ㅊ ㅋ ㅌ ㅍ ㅎ'.split(' ');
+  const medial = ['ㅏ','ㅐ','ㅑ','ㅒ','ㅓ','ㅔ','ㅕ','ㅖ','ㅗ','ㅗㅏ','ㅗㅐ','ㅗㅣ','ㅛ','ㅜ','ㅜㅓ','ㅜㅔ','ㅜㅣ','ㅠ','ㅡ','ㅡㅣ','ㅣ'];
+  const final = ['', 'ㄱ','ㄲ','ㄱㅅ','ㄴ','ㄴㅈ','ㄴㅎ','ㄷ','ㄹ','ㄹㄱ','ㄹㅁ','ㄹㅂ','ㄹㅅ','ㄹㅌ','ㄹㅍ','ㄹㅎ','ㅁ','ㅂ','ㅂㅅ','ㅅ','ㅆ','ㅇ','ㅈ','ㅊ','ㅋ','ㅌ','ㅍ','ㅎ'];
+  function splitLetter(letter) {
+    const index = letter.charCodeAt(0) - 0xac00;
+    if (index < 0 || index >= 11172) return [letter, '', ''];
+    return [initial[Math.floor(index / 588)], medial[Math.floor(index / 28) % 21], final[index % 28]];
+  }
+  const shifted = { ㅂ:'ㅃ', ㅈ:'ㅉ', ㄷ:'ㄸ', ㄱ:'ㄲ', ㅅ:'ㅆ', ㅐ:'ㅒ', ㅔ:'ㅖ' };
+  const rows = ['ㅂㅈㄷㄱㅅㅛㅕㅑㅐㅔ', 'ㅁㄴㅇㄹㅎㅗㅓㅏㅣ', 'ㅋㅌㅊㅍㅠㅜㅡ'];
+  const get = id => document.getElementById(id);
+  const storageKey = 'hangul.level2.sets';
+  let words, wordIndex, letters, letterIndex, keyIndex, keys, shift;
+  const lessons = [
+    '가구 가수 가시 가지 가로',
+    '나비 나무 나라 나사 나이',
+    '다리 다니다 다루다 다지다 다치다',
+    '라마 라디오 라이터 라이브 라오스',
+    '마차 마루 마녀 마이크 마스크',
+    '바다 바지 바가지 바나나 바구니',
+    '사자 사다 사다리 사이다 사투리',
+    '아기 아이 아우 아버지 아파트',
+    '자두 자라 자루 자비 자다',
+    '차도 차고 차표 차이 차다',
+    '카드 카누 카트 카키 카카오',
+    '타조 타자 타다 타이어 타로',
+    '파도 파리 파이 파마 파스타',
+    '하마 하루 하트 하키 하모니'
+  ].map(line => line.split(' '));
+  let lessonIndex = -1;
+  const lessonButtons = lessons.map((list, index) => {
+    const button = document.createElement('button');
+    button.textContent = list[0][0];
+    button.onclick = () => {
+      if (lessonIndex !== index || !get('finished').hidden) start(list, index);
+    };
+    get('lessons').append(button);
+    return button;
+  });
+
+  const completed = new Set();
+  try {
+    for (const index of JSON.parse(sessionStorage.getItem('completedLessons') || '[]')) {
+      if (Number.isInteger(index) && lessonButtons[index]) {
+        completed.add(index);
+        lessonButtons[index].classList.add('complete');
+      }
+    }
+  } catch { /* Keep checks in memory when storage is unavailable. */ }
+
+  function startBasic() {
+    start(lessons[0], 0);
+  }
+
+  const topics = [
+    ['동물', '🐶', ['강아지','고양이','사자','호랑이','기린'], ['토끼','코끼리','다람쥐','원숭이','병아리']],
+    ['악기', '🎹', ['기타','드럼','피아노','리코더','첼로'], ['꽹과리','바이올린','실로폰','하모니카','글로켄슈필']],
+    ['색깔', '🎨', ['파란색','노란색','초록색','보라색','분홍색'], ['빨간색','까만색','하얀색','회색','주황색']],
+    ['장소', '🏫', ['학교','운동장','놀이터','시장','바닷가'], ['꽃집','빵집','찜질방','썰매장','수족관']],
+    ['형용사', '✨', ['작은','커다란','높은','어두운','둥근'], ['예쁜','귀여운','멋있는','따뜻한','깨끗한']]
+  ];
+  const defaults = topics.map(topic => topic.slice(2));
+  const difficulty = ['쉬움', '어려움'];
+  const inputs = topics.map(([name, icon]) => {
+    const column = document.createElement('div');
+    column.className = 'column';
+    const heading = document.createElement('h2');
+    heading.textContent = icon + ' ' + name;
+    column.append(heading);
+    get('columns').append(column);
+    return difficulty.map((level, j) => {
+      const box = document.createElement('div');
+      box.className = j ? 'word-set hard' : 'word-set';
+      box.setAttribute('role', 'group');
+      box.setAttribute('aria-label', name + ' ' + level);
+      const label = document.createElement('strong');
+      label.textContent = level;
+      box.append(label);
+      column.append(box);
+      return Array.from({length: 5}, (_, k) => {
+        const input = document.createElement('input');
+        input.setAttribute('aria-label', name + ' ' + level + ' ' + (k + 1));
+        input.spellcheck = false;
+        input.autocomplete = 'off';
+        input.placeholder = '빈칸';
+        box.append(input);
+        return input;
+      });
+    });
+  });
+  let sets = defaults;
+  let deck = [], offset = 0, currentTopic = '', firstSize = 0;
+  function advanced(word) {
+    return [...word].some(letter => {
+      const [head, vowel, tail] = splitLetter(letter);
+      return /[ㄲㄸㅃㅆㅉㅒㅖ]/.test(head + vowel + tail) || vowel.length > 1 || tail.length > 1;
+    });
+  }
+  const topicChecks = new Set();
+  function showTopics() {
+    showScreen('topics');
+    const list = get('topicList');
+    list.replaceChildren();
+    for (const [index, [name, icon]] of topics.entries()) {
+      const button = document.createElement('button');
+      button.className = 'level';
+      const picture = document.createElement('span');
+      picture.setAttribute('aria-hidden', 'true');
+      picture.textContent = icon;
+      button.append(picture, name);
+      try { if (sessionStorage.getItem('topic:' + name)) topicChecks.add(name); } catch {}
+      if (topicChecks.has(name)) {
+        button.classList.add('complete');
+        button.setAttribute('aria-label', name + ' 완료');
+      }
+      const [first, second] = sets[index].map(group => group.filter(Boolean));
+      button.disabled = !first.length && !second.length;
+      if (button.disabled) button.append(' (빈 주제)');
+      button.onclick = () => startLevelTwo(first, name, second);
+      list.append(button);
+    }
+  }
+  const batchSize = 5;
+  function shuffle(list, previous) {
+    const shuffled = [...list];
+    for (let i = shuffled.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+    }
+    if (shuffled.length > 1 && shuffled.every((word, i) => word === previous[i])) shuffled.push(shuffled.shift());
+    return shuffled;
+  }
+  function startLevelTwo(list, name = '', second = null) {
+    currentTopic = name;
+    deck = second ? shuffle(list, deck).concat(shuffle(second, deck.slice(firstSize))) : shuffle(list, deck);
+    firstSize = second ? list.length : batchSize;
+    offset = 0;
+    start(deck.slice(0, firstSize || batchSize));
+  }
+
+  function validate(list) {
+    if (!Array.isArray(list) || list.length < 1 || list.length > 20 ||
+        list.some(word => typeof word !== 'string' || word.length > 30 ||
+          !/^[가-힣]+(?: [가-힣]+)*$/.test(word))) {
+      throw new Error('한글 낱말을 한 줄에 하나씩 넣어 주세요. 최대 20개, 한 줄에 30자까지 쓸 수 있어요.');
+    }
+    return list;
+  }
+
+  function convertLegacy(groups) {
+    if (!Array.isArray(groups) || groups.length !== topics.length) throw new Error('주제 목록을 확인해 주세요.');
+    return groups.map((group, i) => {
+      const [name, , first, second] = topics[i];
+      if (!Array.isArray(group)) throw new Error('낱말 목록을 확인해 주세요.');
+      const base = new Set([...first, ...second]);
+      const unique = [...new Set(group)].filter(w => !base.has(w));
+      if (unique.length) validate(unique);
+      return [first, second].map((batch, j) =>
+        unique.filter(word => advanced(word) === Boolean(j)).concat(batch).slice(0, batchSize));
+    });
+  }
+  function validateSets(groups) {
+    if (!Array.isArray(groups) || groups.length !== topics.length) throw new Error('주제 목록을 확인해 주세요.');
+    groups.forEach((pair, i) => {
+      if (!Array.isArray(pair) || pair.length !== 2) throw new Error('두 묶음이 필요해요.');
+      pair.forEach((group, j) => {
+        if (!Array.isArray(group) || group.length !== batchSize) throw new Error('묶음이 올바르지 않아요.');
+        group.forEach((word, k) => {
+          if (word !== '' && (typeof word !== 'string' || word.length > 30 || !/^[가-힣]+(?: [가-힣]+)*$/.test(word))) {
+            throw new Error(topics[i][0] + ' ' + difficulty[j] + ' ' + (k + 1) + '번째 칸에 한글 30자 이내로 입력해 주세요.');
+          }
+        });
+      });
+    });
+    if (!groups.flat(2).some(Boolean)) throw new Error('연습할 낱말을 하나 이상 남겨 주세요.');
+    return groups;
+  }
+  function teacherWords() {
+    return validateSets(inputs.map(pair => pair.map(group => group.map(input =>
+      input.value.normalize('NFC').trim().replace(/[ \t]+/g, ' ')))));
+  }
+  function fillColumns(source = sets) {
+    inputs.forEach((pair, i) => pair.forEach((group, j) => group.forEach((input, k) => {
+      input.value = source[i][j][k];
+    })));
+  }
+
+  function showScreen(id) {
+    cancelHold();
+    stopReading();
+    clearTimeout(advanceTimer);
+    advanceTimer = null;
+    get('confetti').replaceChildren();
+    for (const screen of ['home', 'topics', 'student', 'teacher']) get(screen).hidden = screen !== id;
+  }
+
+  // Load a single Korean voice track. Unlock the context inside a user gesture.
+  let audio, track, playing, queue = null, rawTrack;
+  const trackData = fetch('reading.wav').then(r => r.ok ? r.arrayBuffer() : null)
+    .then(bytes => rawTrack = bytes).catch(() => null);
+  const voicePlayer = new Audio('check.wav');
+  const effectPlayer = new Audio();
+  let cancelVoice;
+  // reading.wav is mono PCM16, 16 kHz, with a 46-byte source header.
+  function wavURL(pcm) {
+    const header = new DataView(new ArrayBuffer(44));
+    for (const [index, text] of [[0,'RIFF'], [8,'WAVEfmt '], [36,'data']]) {
+      for (let i = 0; i < text.length; i++) header.setUint8(index + i, text.charCodeAt(i));
+    }
+    for (const [index, value] of [[4,36+pcm.byteLength],[16,16],[20,65537],[24,16000],
+      [28,32000],[32,1048578],[40,pcm.byteLength]]) header.setUint32(index, value, true);
+    return URL.createObjectURL(new Blob([header.buffer, pcm], {type:'audio/wav'}));
+  }
+  function voiceURL(clip) {
+    const start = 46 + Math.round(clip[0] * 32000);
+    return wavURL(new Uint8Array(rawTrack, start, Math.round(clip[1] * 32000)));
+  }
+  function playMedia(url, duration) {
+    cancelVoice?.();
+    return new Promise(resolve => {
+      const timer = setTimeout(() => finish(true), duration * 1000 + 2000);
+      function finish(failed) {
+        if (cancelVoice !== cancel) return;
+        clearTimeout(timer);
+        cancelVoice = null;
+        voicePlayer.onended = voicePlayer.onerror = null;
+        if (failed) voicePlayer.pause();
+        if (url.startsWith('blob:')) URL.revokeObjectURL(url);
+        resolve(failed);
+      }
+      function cancel() { finish(true); }
+      cancelVoice = cancel;
+      voicePlayer.onended = () => finish(false);
+      voicePlayer.onerror = cancel;
+      voicePlayer.src = url;
+      voicePlayer.play().catch(cancel);
+    });
+  }
+  const appleMobile = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+    (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const preferDevice = get('preferDevice');
+  get('deviceVoice').hidden = !appleMobile;
+  try { preferDevice.checked = localStorage.getItem('hangul.voice') !== 'recording'; } catch {}
+  const useDevice = () => appleMobile && preferDevice.checked;
+  preferDevice.onchange = () => {
+    try { localStorage.setItem('hangul.voice', preferDevice.checked ? 'device' : 'recording'); } catch {}
+    get('soundCheck').click();
+  };
+  get('soundCheck').onclick = async () => {
+    stopReading();
+    const session = readingSession;
+    const report = get('soundReport');
+    if (useDevice()) {
+      report.textContent = '기기 음성 · 가, 나, 다';
+      const failed = await tryDeviceVoice('가, 나, 다');
+      if (!failed || session !== readingSession) return;
+    }
+    report.textContent = '녹음 음성 · 가, 나, 다';
+    const failed = await playMedia('check.wav', 2);
+    if (session === readingSession && failed) {
+      report.textContent = '재생할 수 없어요. 다시 눌러 주세요.';
+    }
+  };
+  function enableAudio() {
+    try {
+      if (navigator.audioSession && navigator.audioSession.type !== 'playback') navigator.audioSession.type = 'playback';
+    } catch {}
+    try {
+      const Audio = window.AudioContext || window.webkitAudioContext;
+      if (!Audio) return;
+      audio ??= new Audio();
+      if (audio.state !== 'running') audio.resume().catch(() => {});
+      track ??= trackData.then(bytes => bytes && new Promise(resolve => {
+        audio.decodeAudioData(bytes.slice(0), resolve, () => resolve(null));
+      })).catch(() => null);
+    } catch {}
+  }
+  document.addEventListener('click', event => {
+    enableAudio();
+    if (event.target.closest('#levelOne, #levelTwo, #lessons button, #topicList button, #restart, #toTopics, #startWithSound')) {
+      feedback('pop');
+    }
+  }, true);
+  function playClip(buffer, clip) {
+    return new Promise(resolve => {
+      const source = audio.createBufferSource();
+      source.buffer = buffer;
+      source.connect(audio.destination);
+      const timer = setTimeout(() => { source.stop(); finish(true); }, clip[1] * 1000 + 1500);
+      function finish(failed) {
+        clearTimeout(timer);
+        if (playing === source) playing = null;
+        resolve(failed);
+      }
+      playing = source;
+      source.onended = () => finish(false);
+      source.start(0, clip[0], clip[1]);
+    });
+  }
+  const synth = window.speechSynthesis;
+  let readingSession = 0;
+  const pendingSpeech = new Set();
+  function stopReading() {
+    readingSession++;
+    queue = null;
+    cancelVoice?.();
+    get('soundReport').textContent = '';
+    playing?.stop();
+    playing = null;
+    for (const item of pendingSpeech) clearTimeout(item.timer);
+    if (pendingSpeech.size) {
+      pendingSpeech.clear();
+      synth?.cancel();
+    }
+    get('voiceStatus').textContent = '';
+  }
+
+  const pauseFor = ms => new Promise(resolve => setTimeout(resolve, ms));
+  let latestSyllable = 0;
+  function readAloud(text, onDone, timing, ownSound) {
+    if (!text.trim()) return;
+    const session = readingSession;
+    const syllable = timing === 'syllable' ? ++latestSyllable : 0;
+    const stale = () => session !== readingSession || (syllable !== 0 && syllable !== latestSyllable);
+    const clip = typeof clips !== 'undefined' && clips[text];
+    async function speak() {
+      if (stale()) return;
+      if (syllable) {
+        await ownSound;
+        if (stale()) return;
+      } else if (timing === 'completedWord') {
+        await pauseFor(300);
+        if (session !== readingSession) return;
+      }
+      const triedDevice = useDevice();
+      if (triedDevice) {
+        const failed = await tryDeviceVoice(text, stale);
+        if (!failed || stale()) return false;
+        if (!clip) return true;
+      }
+      if (clip) {
+        if (!rawTrack) {
+          // Start the media element during the tap even on a slow connection.
+          if (navigator.userActivation?.isActive) playMedia(soundEffect('correct'), .12);
+          await Promise.race([trackData, new Promise(resolve => setTimeout(resolve, 4000))]);
+        }
+        if (stale()) return;
+        if (rawTrack && rawTrack.byteLength >= 46 + Math.round((clip[0] + clip[1]) * 32000)) {
+          const failed = await playMedia(voiceURL(clip), clip[1]);
+          if (!failed || stale()) return false;
+        }
+      }
+      if (clip && track) {
+        const buffer = await Promise.race([track, new Promise(resolve => setTimeout(resolve, 1000))]);
+        if (stale()) return;
+        if (buffer && audio.state === 'running') {
+          const failed = await playClip(buffer, clip);
+          if (!failed || stale()) return false;
+        }
+      }
+      return triedDevice || new Promise(resolve => speakOnDevice(text, resolve));
+    }
+    // The first play() must happen directly inside the tap, before any await.
+    const pending = queue ? queue.then(speak) : speak();
+    queue = pending.catch(() => true).then(failed => {
+      if (session !== readingSession) return;
+      if (queue === thisTurn) queue = null;
+      get('voiceStatus').textContent = failed ? '소리가 안 들리면 🔊 버튼을 눌러 주세요.' : '';
+      onDone?.(failed);
+    });
+    const thisTurn = queue;
+  }
+  // Retry only this utterance. Let Safari select its default Korean voice on retry.
+  async function tryDeviceVoice(text, stale = () => false) {
+    if (!synth || !window.SpeechSynthesisUtterance) return true;
+    const session = readingSession;
+    const failed = await new Promise(resolve => speakOnDevice(text, resolve));
+    if (!failed || session !== readingSession || stale()) return failed;
+    await new Promise(resolve => setTimeout(resolve, 150));
+    if (session !== readingSession || stale()) return true;
+    return new Promise(resolve => speakOnDevice(text, resolve, true));
+  }
+  function speakOnDevice(text, onDone, retry = false) {
+    const session = readingSession;
+    const item = {};
+    pendingSpeech.add(item);
+    function settle(failed) {
+      if (session !== readingSession || !pendingSpeech.delete(item)) return;
+      clearTimeout(item.timer);
+      if (onDone) onDone(failed);
+    }
+    try {
+      if (!synth || !window.SpeechSynthesisUtterance) return settle(true);
+      const speech = new SpeechSynthesisUtterance(text);
+      item.speech = speech;
+      speech.lang = 'ko-KR';
+      speech.rate = .9;
+      if (!retry) {
+        const voices = synth.getVoices().filter(voice => /^ko($|-|_)/i.test(voice.lang));
+        const korean = voices.find(voice => voice.default) || voices.find(voice => voice.localService) || voices[0];
+        if (korean) speech.voice = korean;
+      }
+      function timeout() {
+        if (!pendingSpeech.has(item)) return;
+        settle(true);
+        if (!pendingSpeech.size) synth.cancel();
+      }
+      speech.onstart = () => {
+        if (!pendingSpeech.has(item)) return;
+        clearTimeout(item.timer);
+        item.timer = setTimeout(timeout, 4000 + text.length * 600);
+        get('voiceStatus').textContent = '';
+      };
+      speech.onend = () => settle(false);
+      speech.onerror = () => settle(true);
+      item.timer = setTimeout(timeout, retry ? 2200 : 4000);
+      if (synth.paused) synth.resume();
+      synth.speak(speech);
+    } catch {
+      settle(true);
+    }
+  }
+
+  function start(list, group = -1) {
+    showScreen('student');
+    get('achieved').replaceChildren();
+    lessonIndex = group;
+    get('back').hidden = group >= 0;
+    get('student').classList.toggle('basic', group >= 0);
+    get('lessons').hidden = group < 0;
+    lessonButtons.forEach((button, index) => button.setAttribute('aria-current', String(index === group)));
+    words = list;
+    beginWord(0);
+  }
+
+  function beginWord(index) {
+    wordIndex = index;
+    letterIndex = 0;
+    keyIndex = 0;
+    shift = false;
+    const prefix = lessonIndex >= 0 ? words[0][0] + ' · ' :
+      currentTopic ? currentTopic + (offset || !firstSize ? ' ② · ' : ' ① · ') : '2단계 · ';
+    get('progress').textContent = prefix + Math.min(index + 1, words.length) + ' / ' + words.length;
+    get('finished').hidden = index < words.length;
+    get('listen').hidden = index >= words.length;
+    get('practice').hidden = index >= words.length;
+    if (index >= words.length) {
+      celebrateLesson();
+      get('restart').focus();
+      return;
+    }
+    letters = [...words[index]];
+    keys = letters.map(letter => splitLetter(letter).join(''));
+    render();
+    readAloud(words[index]);
+  }
+
+  // Measure blank rows and columns in the device font so the colour boundaries
+  // follow each syllable's actual strokes, including narrow and wide vowels.
+  function glyphRegions(context, letter) {
+    const size = context.canvas.width;
+    const pixels = context.getImageData(0, 0, size, size).data;
+    let left = size, top = size, right = 0, bottom = 0;
+    for (let y = 0; y < size; y++) {
+      for (let x = 0; x < size; x++) {
+        if (pixels[4 * (y * size + x) + 3] < 30) continue;
+        left = Math.min(left, x);
+        right = Math.max(right, x + 1);
+        top = Math.min(top, y);
+        bottom = Math.max(bottom, y + 1);
+      }
+    }
+    function gap(axis, from, to, crossStart, crossEnd, ratio, radius) {
+      const target = from + (to - from) * ratio;
+      const range = (to - from) * radius;
+      let best = Math.round(target);
+      let score = Infinity;
+      let previousInk = 0;
+      let edge = best;
+      let strongestDrop = 0;
+      for (let pos = Math.ceil(target - range); pos <= target + range; pos++) {
+        let ink = 0;
+        for (let i = crossStart; i < crossEnd; i++) {
+          const offset = axis === 'x' ? i * size + pos : pos * size + i;
+          ink += pixels[offset * 4 + 3];
+        }
+        const cost = ink + Math.abs(pos - target);
+        if (previousInk - ink > strongestDrop) {
+          strongestDrop = previousInk - ink;
+          edge = pos;
+        }
+        previousInk = ink;
+        if (cost < score) {
+          score = cost;
+          best = pos;
+        }
+      }
+      // A horizontal stroke can touch the stem of the next vowel.
+      if (axis === 'y' && score > 255 && strongestDrop > 255 * (crossEnd - crossStart) * .25) return edge;
+      return best;
+    }
+    const [, vowel, tail] = splitLetter(letter);
+    const vertical = 'ㅏㅐㅑㅒㅓㅔㅕㅖㅣ'.includes(vowel);
+    const mixed = vowel.length === 2;
+    const pivot = Math.round(left + (right - left) * .59);
+    const end = tail ? gap('y', top, bottom, left, vertical || mixed ? pivot : right, vertical ? .55 : .66, .105) : size;
+    const upperBottom = tail ? end : bottom;
+    const regions = [];
+    function add(x, y, width, height, color) {
+      regions.push({ x, y, width, height, color });
+    }
+    const red = '#bd263d', blue = '#1559b0', green = '#137342';
+    const cut = vertical || mixed ? gap('x', left, right, top, upperBottom, mixed ? .63 : .56, .22) : size;
+    const rightEnd = tail && cut < size ? gap('y', top, bottom, cut, right, mixed ? .74 : .57, .105) : end;
+    if (vertical) {
+      add(0, 0, cut, end, red);
+      add(cut, 0, size - cut, rightEnd, blue);
+    } else {
+      const mid = gap('y', top, upperBottom, left, cut, mixed ? .48 : .55, .19);
+      add(0, 0, cut, mid, red);
+      add(0, mid, cut, end - mid, blue);
+      if (mixed) add(cut, 0, size - cut, rightEnd, blue);
+    }
+    if (tail.length === 2) {
+      const cut = gap('x', left, right, end, bottom, .5, .17);
+      add(0, end, cut, size - end, green);
+      add(cut, end, size - cut, size - end, green);
+    } else if (tail) {
+      add(0, end, size, size - end, green);
+    }
+    // The vertical vowel can extend lower than the initial consonant.
+    for (const region of regions.filter(region => region.color === green)) {
+      region.leftEnd = end;
+      region.rightEnd = rightEnd;
+      region.pivot = cut;
+    }
+    return regions;
+  }
+
+  function drawSyllable(letter) {
+    const canvas = document.createElement('canvas');
+    canvas.className = 'syllable';
+    canvas.width = canvas.height = 256;
+    canvas.textContent = letter;
+    const context = canvas.getContext('2d');
+    context.font = '800 244px system-ui, sans-serif';
+    const metrics = context.measureText(letter);
+    const x = (256 + metrics.actualBoundingBoxLeft - metrics.actualBoundingBoxRight) / 2;
+    const y = (256 + metrics.actualBoundingBoxAscent - metrics.actualBoundingBoxDescent) / 2;
+    context.fillStyle = '#192d25';
+    context.fillText(letter, x, y);
+    const regions = glyphRegions(context, letter);
+    // source-atop preserves the untyped strokes and the original glyph outline.
+    context.globalCompositeOperation = 'source-atop';
+    return { canvas, context, regions };
+  }
+
+  let glyphs;
+  function renderWord() {
+    const word = get('word');
+    if (letterIndex === 0 && keyIndex === 0) {
+      word.setAttribute('aria-label', words[wordIndex]);
+      glyphs = letters.map(letter => {
+        if (letter !== ' ') return drawSyllable(letter);
+        const canvas = document.createElement('span');
+        canvas.className = 'syllable space-mark';
+        return { canvas, regions: [] };
+      });
+      word.replaceChildren(...glyphs.map(glyph => glyph.canvas));
+    }
+    glyphs.forEach(({ canvas, context, regions }, index) => {
+      canvas.classList.toggle('current', index === letterIndex);
+      const count = index < letterIndex ? regions.length : index === letterIndex ? keyIndex : 0;
+      for (const region of regions.slice(0, count)) {
+        context.fillStyle = region.color;
+        if (region.pivot !== undefined) {
+          const boundary = Math.max(region.x, Math.min(region.pivot, region.x + region.width));
+          context.fillRect(region.x, region.leftEnd, boundary - region.x, 256 - region.leftEnd);
+          context.fillRect(boundary, region.rightEnd, region.x + region.width - boundary, 256 - region.rightEnd);
+        } else {
+          context.fillRect(region.x, region.y, region.width, region.height);
+        }
+      }
+    });
+  }
+
+  function render() {
+    const expected = keys[letterIndex][keyIndex];
+    const needsShift = Object.values(shifted).includes(expected);
+    renderWord();
+    const next = needsShift !== shift ? 'shift' : expected;
+    get('hint').textContent = '다음 글쇠 · ' + (next === 'shift' ? 'Shift' : next === ' ' ? '띄어쓰기' : next);
+    for (const button of get('keyboard').querySelectorAll('button')) {
+      const base = button.dataset.key;
+      const label = shift && shifted[base] ? shifted[base] : base;
+      button.textContent = base === 'shift' ? 'Shift' : base === ' ' ? '띄어쓰기' : label;
+      button.classList.toggle('next', label === next);
+      if (base === 'shift') button.setAttribute('aria-pressed', String(shift));
+    }
+  }
+
+  function celebrateLesson() {
+    if (lessonIndex >= 0) {
+      completed.add(lessonIndex);
+      lessonButtons[lessonIndex].classList.add('complete');
+      try { sessionStorage.setItem('completedLessons', JSON.stringify([...completed])); } catch {}
+      get('result').textContent = '‘' + words[0][0] + '’ 낱말 5개를 모두 해냈어요!';
+      const next = lessons[lessonIndex + 1];
+      get('restart').textContent = next ? '‘' + next[0][0] + '’ 연습하기' : '‘가’부터 다시 연습하기';
+    } else {
+      const more = offset + words.length < deck.length;
+      get('result').textContent = more ? '낱말 ' + words.length + '개를 해냈어요!' : '낱말 ' + deck.length + '개를 모두 해냈어요!';
+      get('restart').textContent = more ? '다음 단계' : '다시 연습하기';
+      if (currentTopic && !more) {
+        topicChecks.add(currentTopic);
+        try { sessionStorage.setItem('topic:' + currentTopic, '1'); } catch {}
+        get('result').textContent = currentTopic + ' 낱말 ' + deck.length + '개를 모두 해냈어요!';
+        get('restart').textContent = '주제 선택';
+      }
+    }
+    for (const word of words) {
+      const badge = document.createElement('span');
+      badge.textContent = word;
+      get('achieved').append(badge);
+    }
+    feedback('fanfare');
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const colors = ['#f5b72d', '#ef6172', '#459bea', '#22b885', '#9869e8'];
+    for (let i = 0; i < 84; i++) {
+      const piece = document.createElement('i');
+      const side = i % 2 === 0 ? 1 : -1;
+      piece.style.left = side === 1 ? '10%' : '90%';
+      piece.style.background = colors[i % colors.length];
+      get('confetti').append(piece);
+      const distance = side * (8 + Math.random() * 72);
+      const height = 34 + Math.random() * 46;
+      const burst = piece.animate([
+        { transform: 'scale(.4)', easing: 'ease-out' },
+        { transform: `translate(${distance * .63}vw, -${height}vh) rotate(360deg)`, offset: .38, easing: 'ease-in' },
+        { transform: `translate(${distance}vw, 30vh) rotate(930deg)`, opacity: 0 }
+      ], { duration: 1200 + Math.random() * 750 });
+      burst.onfinish = () => piece.remove();
+    }
+  }
+
+  let advanceTimer;
+  const sounds = {
+        pop: [420], tap: [680], correct: [480], wrong: [196],
+        fanfare: [523, 659, 784, 784, 1047]
+  };
+  function soundEffect(kind) {
+    const notes = sounds[kind];
+    if (kind === 'tap') {
+      // A short, damped wooden click with a noisy attack, 55 ms long.
+      const pcm = new Int16Array(880);
+      let seed = 43, previous = 0;
+      for (let i = 0; i < pcm.length; i++) {
+        seed = (seed * 1664525 + 1013904223) >>> 0;
+        const noise = seed / 2147483648 - 1;
+        const attack = Math.min(1, i / 5);
+        const body = Math.sin(2 * Math.PI * 680 * i / 16000) * Math.exp(-i / 125);
+        const click = (noise - previous) * Math.exp(-i / 32);
+        pcm[i] = 8500 * attack * (.65 * body + .5 * click);
+        previous = noise;
+      }
+      return wavURL(pcm);
+    }
+    const step = kind === 'fanfare' ? 1920 : 1360;
+    const pcm = new Int16Array(step * (notes.length - 1) + (kind === 'fanfare' ? 7040 : 1760));
+    notes.forEach((hz, i) => {
+      const len = i === notes.length - 1 ? pcm.length - step * i : 1760;
+      for (let j = 0; j < len; j++) {
+        if (kind === 'pop') {
+          const t = j / 16000;
+          const phase = 2 * Math.PI * (hz * t + 4500 * t * t);
+          pcm[j] = 5200 * Math.min(1, j / 90) * (1 - j / len) ** 2 * Math.sin(phase);
+          continue;
+        }
+        const envelope = Math.min(1, j / 120) * Math.exp(-5 * j / len);
+        pcm[step * i + j] += 6000 * envelope * Math.sin(2 * Math.PI * hz * j / 16000);
+      }
+    });
+    return wavURL(pcm);
+  }
+  const effectURLs = {};
+  function feedback(kind) {
+    try {
+      effectPlayer.src = effectURLs[kind] ??= soundEffect(kind);
+      return effectPlayer.play().catch(error => {
+        if (error.name !== 'AbortError') synthEffect(kind);
+      });
+    } catch { synthEffect(kind); }
+  }
+  function synthEffect(kind) {
+    try {
+      if (!audio || audio.state !== 'running') return;
+      const notes = sounds[kind];
+      notes.forEach((frequency, index) => {
+        const fanfare = kind === 'fanfare';
+        const start = audio.currentTime + index * (fanfare ? .12 : .085);
+        const length = kind === 'tap' ? .045 : fanfare && index === notes.length - 1 ? .44 : .11;
+        const tone = audio.createOscillator();
+        if (fanfare) tone.type = 'triangle';
+        const volume = audio.createGain();
+        tone.frequency.value = frequency;
+        if (kind === 'pop') tone.frequency.linearRampToValueAtTime(1410, start + length);
+        volume.gain.setValueAtTime(0, start);
+        volume.gain.linearRampToValueAtTime(.12, start + (kind === 'tap' ? .002 : .008));
+        volume.gain.exponentialRampToValueAtTime(.001, start + length);
+        tone.connect(volume).connect(audio.destination);
+        tone.start(start);
+        tone.stop(start + length + .01);
+      });
+    } catch { /* Input still works when device audio is unavailable. */ }
+  }
+  let releaseKeySound;
+  function keySound(kind) {
+    // Replacing the shared player's source ends the previous tap, even if the
+    // browser never fires ended. Keep the minimum gap specific to that tap.
+    releaseKeySound?.();
+    return new Promise(resolve => {
+      function finish() {
+        clearTimeout(timer);
+        effectPlayer.removeEventListener('ended', ended);
+        if (releaseKeySound === signalEnd) releaseKeySound = null;
+        resolve();
+      }
+      let signalEnd;
+      const complete = new Promise(done => { signalEnd = done; });
+      releaseKeySound = signalEnd;
+      const ended = () => { if (effectPlayer.ended) signalEnd(); };
+      const timer = setTimeout(finish, 500);
+      effectPlayer.addEventListener('ended', ended);
+      const gap = Promise.resolve(feedback(kind)).then(() => pauseFor(150));
+      Promise.all([gap, complete]).then(finish);
+    });
+  }
+  function press(base) {
+    if (advanceTimer || get('practice').hidden || letterIndex >= letters.length) return;
+    if (base === 'shift') {
+      keySound('tap');
+      shift = !shift;
+      render();
+      return;
+    }
+    const value = shift && shifted[base] ? shifted[base] : base;
+    if (value !== keys[letterIndex][keyIndex]) {
+      keySound('wrong');
+      return;
+    }
+    if (!letterIndex && !keyIndex && queue) stopReading();
+    const ownSound = keySound('tap');
+    shift = false;
+    keyIndex++;
+    if (keyIndex === keys[letterIndex].length) {
+      readAloud(letters[letterIndex], null, 'syllable', ownSound);
+      letterIndex++;
+      keyIndex = 0;
+    }
+    if (letterIndex < letters.length) {
+      render();
+      return;
+    }
+    renderWord();
+    get('hint').textContent = '잘했어요!';
+    get('keyboard').querySelector('.next')?.classList.remove('next');
+    readAloud(words[wordIndex], failed => {
+      advanceTimer = setTimeout(() => {
+        advanceTimer = null;
+        beginWord(wordIndex + 1);
+      }, failed ? 850 : 350);
+    }, 'completedWord');
+  }
+
+  for (const layout of [[...rows[0]], [...rows[1]], ['shift', ...rows[2]], [' ']]) {
+    const row = document.createElement('div');
+    row.className = 'row';
+    for (const key of layout) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'key' + (key === 'shift' ? ' shift' : key === ' ' ? ' space' : '');
+      button.dataset.key = key;
+      button.addEventListener('click', () => press(key));
+      row.append(button);
+    }
+    get('keyboard').append(row);
+  }
+
+  get('listen').onclick = get('word').onclick = () => {
+    if (letterIndex >= letters.length) return;
+    stopReading();
+    readAloud(words[wordIndex]);
+  };
+  let heldButton;
+  let holdTimer;
+  function cancelHold() {
+    clearTimeout(holdTimer);
+    holdTimer = null;
+    heldButton?.classList.remove('holding');
+    heldButton = null;
+  }
+  function startHold(button) {
+    if (holdTimer) return;
+    heldButton = button;
+    button.classList.add('holding');
+    const deadline = performance.now() + 2000;
+    holdTimer = setTimeout(function finishHold() {
+      if (heldButton !== button || document.hidden) return cancelHold();
+      const remaining = deadline - performance.now();
+      if (remaining > 0) {
+        holdTimer = setTimeout(finishHold, remaining);
+        return;
+      }
+      const home = button.classList.contains('home-link');
+      if (home && location.hash) history.replaceState(null, '', location.pathname + location.search);
+      showScreen(home ? 'home' : 'teacher');
+    }, 2000);
+  }
+  for (const button of document.querySelectorAll('.teacher-button, .home-link')) {
+    button.addEventListener('pointerdown', event => {
+      if (!event.isPrimary || event.button !== 0) return;
+      event.preventDefault();
+      button.setPointerCapture(event.pointerId);
+      startHold(button);
+    });
+    button.addEventListener('click', event => event.preventDefault());
+    button.addEventListener('pointermove', event => {
+      if (heldButton !== button) return;
+      const rect = button.getBoundingClientRect();
+      if (event.clientX < rect.left || event.clientX > rect.right ||
+          event.clientY < rect.top || event.clientY > rect.bottom) cancelHold();
+    });
+    for (const event of ['pointerup', 'pointerleave', 'pointercancel', 'lostpointercapture', 'blur', 'keyup']) {
+      button.addEventListener(event, cancelHold);
+    }
+    button.addEventListener('contextmenu', event => event.preventDefault());
+    button.addEventListener('keydown', event => {
+      if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); startHold(button); }
+    });
+  }
+  window.addEventListener('blur', cancelHold);
+  document.addEventListener('visibilitychange', cancelHold);
+  get('restart').onclick = () => {
+    if (lessonIndex < 0) {
+      offset += words.length;
+      if (currentTopic && offset >= deck.length) return showTopics();
+      if (offset >= deck.length) return startLevelTwo(deck);
+      return start(deck.slice(offset, offset + batchSize));
+    }
+    const next = lessonIndex + 1;
+    if (next === lessons.length) return startBasic();
+    start(lessons[next], next);
+  };
+  get('levelOne').onclick = startBasic;
+  get('levelTwo').onclick = showTopics;
+  get('toTopics').onclick = showTopics;
+  get('columns').oninput = () => {
+    get('shareBox').hidden = true;
+    get('notice').textContent = '';
+  };
+  get('resetWords').onclick = () => {
+    fillColumns(defaults);
+    get('shareBox').hidden = true;
+    get('notice').textContent = '기본 낱말 50개로 되돌렸어요. 이 기기에 적용하려면 저장해 주세요.';
+  };
+  get('saveWords').onclick = () => {
+    try {
+      const groups = teacherWords();
+      localStorage.setItem(storageKey, JSON.stringify(groups));
+      sets = groups;
+      fillColumns();
+      if (location.hash) history.replaceState(null, '', location.pathname + location.search);
+      get('notice').textContent = '저장했어요. 주제를 선택하면 변경한 낱말로 연습할 수 있어요.';
+    } catch (error) {
+      get('notice').textContent = error.name === 'Error' ? error.message : '이 기기에 저장할 수 없어요. 학생용 링크를 이용해 주세요.';
+    }
+  };
+  get('share').onclick = () => {
+    try {
+      const url = new URL(location.href);
+      url.hash = new URLSearchParams({ sets: JSON.stringify(teacherWords()) }).toString();
+      if (url.href.length > 4000) throw new Error('공유 링크가 너무 길어요. 낱말 수를 줄여 주세요.');
+      get('link').value = url.href;
+      get('openLink').href = url.href;
+      get('shareBox').hidden = false;
+      get('shareBox').scrollIntoView({ block: 'nearest' });
+      get('notice').textContent = url.protocol === 'file:'
+        ? '지금은 내 컴퓨터의 파일이에요. 다른 아이패드에서 열려면 이 페이지를 웹에 올린 뒤 링크를 만들어 주세요.'
+        : '링크를 보내면 같은 낱말로 연습할 수 있어요.';
+    } catch (error) {
+      get('shareBox').hidden = true;
+      get('notice').textContent = error.message;
+    }
+  };
+  get('copy').onclick = async () => {
+    try {
+      await navigator.clipboard.writeText(get('link').value);
+      if (location.protocol !== 'file:') get('notice').textContent = '링크를 복사했어요.';
+    } catch {
+      get('link').focus();
+      get('link').select();
+      get('notice').textContent = '선택된 링크를 직접 복사해 주세요.';
+    }
+  };
+  get('link').onclick = () => get('link').select();
+  const params = new URLSearchParams(location.hash.slice(1));
+  try {
+    const previous = localStorage.getItem('hangul.level2.words');
+    if (previous) {
+      get('previousWords').textContent = validate(JSON.parse(previous)).join(', ');
+      get('previous').hidden = false;
+    }
+  } catch {}
+  try {
+    const saved = localStorage.getItem(storageKey);
+    if (saved) sets = validateSets(JSON.parse(saved));
+    else {
+      const legacy = localStorage.getItem('hangul.level2.additions');
+      if (legacy) {
+        const oldGroups = JSON.parse(legacy);
+        sets = convertLegacy(oldGroups);
+        const remaining = oldGroups.flatMap((group, i) => group.filter(w => !sets[i].flat().includes(w)));
+        if (remaining.length) {
+          get('previousWords').textContent += ' ' + remaining.join(', ');
+          get('previous').hidden = false;
+        }
+      }
+    }
+  } catch { /* Use the built-in words when browser storage is unavailable. */ }
+  fillColumns();
+  const shared = params.get('words');
+  function startShared(startExercise) {
+    get('startAudio').hidden = false;
+    get('startWithSound').onclick = () => {
+      get('startAudio').hidden = true;
+      startExercise();
+    };
+  }
+  if (params.get('level') === '1') {
+    startShared(startBasic);
+  } else if (params.has('sets') || params.has('topics') || shared !== null) {
+    try {
+      if (params.has('sets') || params.has('topics')) {
+        sets = params.has('sets') ? validateSets(JSON.parse(params.get('sets'))) : convertLegacy(JSON.parse(params.get('topics')));
+        fillColumns();
+        showTopics();
+      } else {
+        const list = validate(JSON.parse(shared));
+        startShared(() => startLevelTwo(list));
+      }
+    }
+    catch {
+      showTopics();
+      const warning = document.createElement('p');
+      warning.textContent = '연습 링크를 읽을 수 없어 기본 설정으로 열었어요.';
+      get('topics').append(warning);
+    }
+  } else {
+    showScreen('home');
+  }
+</script>
+</html>
