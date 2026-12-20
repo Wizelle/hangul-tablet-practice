@@ -307,6 +307,7 @@
   <div id="startAudio" hidden><button class="action" id="startWithSound">🔊 소리 켜고 시작하기</button></div>
 </main>
 <script src="clips.js"></script>
+<script src="hangul-shapes.js"></script>
 <script>
   const initial = 'ㄱ ㄲ ㄴ ㄷ ㄸ ㄹ ㅁ ㅂ ㅃ ㅅ ㅆ ㅇ ㅈ ㅉ ㅊ ㅋ ㅌ ㅍ ㅎ'.split(' ');
   const medial = ['ㅏ','ㅐ','ㅑ','ㅒ','ㅓ','ㅔ','ㅕ','ㅖ','ㅗ','ㅗㅏ','ㅗㅐ','ㅗㅣ','ㅛ','ㅜ','ㅜㅓ','ㅜㅔ','ㅜㅣ','ㅠ','ㅡ','ㅡㅣ','ㅣ'];
@@ -765,106 +766,41 @@
     readAloud(words[index]);
   }
 
-  // Measure blank rows and columns in the device font so the colour boundaries
-  // follow each syllable's actual strokes, including narrow and wide vowels.
-  function glyphRegions(context, letter) {
-    const size = context.canvas.width;
-    const pixels = context.getImageData(0, 0, size, size).data;
-    let left = size, top = size, right = 0, bottom = 0;
-    for (let y = 0; y < size; y++) {
-      for (let x = 0; x < size; x++) {
-        if (pixels[4 * (y * size + x) + 3] < 30) continue;
-        left = Math.min(left, x);
-        right = Math.max(right, x + 1);
-        top = Math.min(top, y);
-        bottom = Math.max(bottom, y + 1);
-      }
-    }
-    function gap(axis, from, to, crossStart, crossEnd, ratio, radius) {
-      const target = from + (to - from) * ratio;
-      const range = (to - from) * radius;
-      let best = Math.round(target);
-      let score = Infinity;
-      let previousInk = 0;
-      let edge = best;
-      let strongestDrop = 0;
-      for (let pos = Math.ceil(target - range); pos <= target + range; pos++) {
-        let ink = 0;
-        for (let i = crossStart; i < crossEnd; i++) {
-          const offset = axis === 'x' ? i * size + pos : pos * size + i;
-          ink += pixels[offset * 4 + 3];
-        }
-        const cost = ink + Math.abs(pos - target);
-        if (previousInk - ink > strongestDrop) {
-          strongestDrop = previousInk - ink;
-          edge = pos;
-        }
-        previousInk = ink;
-        if (cost < score) {
-          score = cost;
-          best = pos;
-        }
-      }
-      // A horizontal stroke can touch the stem of the next vowel.
-      if (axis === 'y' && score > 255 && strongestDrop > 255 * (crossEnd - crossStart) * .25) return edge;
-      return best;
-    }
-    const [, vowel, tail] = splitLetter(letter);
-    const vertical = 'ㅏㅐㅑㅒㅓㅔㅕㅖㅣ'.includes(vowel);
-    const mixed = vowel.length === 2;
-    const pivot = Math.round(left + (right - left) * .59);
-    const end = tail ? gap('y', top, bottom, left, vertical || mixed ? pivot : right, vertical ? .55 : .66, .105) : size;
-    const upperBottom = tail ? end : bottom;
-    const regions = [];
-    function add(x, y, width, height, color) {
-      regions.push({ x, y, width, height, color });
-    }
-    const red = '#bd263d', blue = '#1559b0', green = '#137342';
-    const cut = vertical || mixed ? gap('x', left, right, top, upperBottom, mixed ? .63 : .56, .22) : size;
-    const rightEnd = tail && cut < size ? gap('y', top, bottom, cut, right, mixed ? .74 : .57, .105) : end;
-    if (vertical) {
-      add(0, 0, cut, end, red);
-      add(cut, 0, size - cut, rightEnd, blue);
-    } else {
-      const mid = gap('y', top, upperBottom, left, cut, mixed ? .48 : .55, .19);
-      add(0, 0, cut, mid, red);
-      add(0, mid, cut, end - mid, blue);
-      if (mixed) add(cut, 0, size - cut, rightEnd, blue);
-    }
-    if (tail.length === 2) {
-      const cut = gap('x', left, right, end, bottom, .5, .17);
-      add(0, end, cut, size - end, green);
-      add(cut, end, size - cut, size - end, green);
-    } else if (tail) {
-      add(0, end, size, size - end, green);
-    }
-    // The vertical vowel can extend lower than the initial consonant.
-    for (const region of regions.filter(region => region.color === green)) {
-      region.leftEnd = end;
-      region.rightEnd = rightEnd;
-      region.pivot = cut;
-    }
-    return regions;
-  }
-
+  // The bundled outlines keep each typed jamo in its original syllable position.
+  // Each of the five slots is initial, vowel 1/2, and final 1/2.
+  const shapeBytes = Uint8Array.from(atob(HANGUL_SHAPES.indices), c => c.charCodeAt(0));
+  const shapeIndices = new DataView(shapeBytes.buffer);
+  const shapePaths = HANGUL_SHAPES.paths.map(path => path ? new Path2D(path) : null);
+  const ink = ['#bd263d', '#1559b0', '#1559b0', '#137342', '#137342'];
   function drawSyllable(letter) {
     const canvas = document.createElement('canvas');
     canvas.className = 'syllable';
-    canvas.width = canvas.height = 256;
+    canvas.width = canvas.height = 384;
     canvas.textContent = letter;
     const context = canvas.getContext('2d');
-    context.font = '800 244px system-ui, sans-serif';
-    const metrics = context.measureText(letter);
-    const x = (256 + metrics.actualBoundingBoxLeft - metrics.actualBoundingBoxRight) / 2;
-    const y = (256 + metrics.actualBoundingBoxAscent - metrics.actualBoundingBoxDescent) / 2;
-    context.fillStyle = '#192d25';
-    context.fillText(letter, x, y);
-    const regions = glyphRegions(context, letter);
-    // source-atop preserves the untyped strokes and the original glyph outline.
-    context.globalCompositeOperation = 'source-atop';
-    return { canvas, context, regions };
+    const n = letter.codePointAt(0) - 0xac00;
+    const parts = [];
+    if (n >= 0 && n < 11172) {
+      for (let slot = 0; slot < 5; slot++) {
+        const id = shapeIndices.getUint16(n * 10 + slot * 2, true);
+        if (id) parts.push({ path: shapePaths[id], color: ink[slot] });
+      }
+    }
+    return { canvas, context, parts, painted: -1 };
   }
-
+  function paintSyllable(glyph, count) {
+    if (glyph.painted === count) return;
+    const { canvas, context, parts } = glyph;
+    const scale = canvas.width / 1040;
+    context.setTransform(1, 0, 0, 1, 0, 0);
+    context.clearRect(0, 0, canvas.width, canvas.height);
+    context.setTransform(scale, 0, 0, -scale, 60 * scale, 875.5 * scale);
+    parts.forEach((part, index) => {
+      context.fillStyle = index < count ? part.color : '#192d25';
+      context.fill(part.path);
+    });
+    glyph.painted = count;
+  }
   let glyphs;
   function renderWord() {
     const word = get('word');
@@ -874,23 +810,15 @@
         if (letter !== ' ') return drawSyllable(letter);
         const canvas = document.createElement('span');
         canvas.className = 'syllable space-mark';
-        return { canvas, regions: [] };
+        return { canvas, parts: [] };
       });
       word.replaceChildren(...glyphs.map(glyph => glyph.canvas));
     }
-    glyphs.forEach(({ canvas, context, regions }, index) => {
-      canvas.classList.toggle('current', index === letterIndex);
-      const count = index < letterIndex ? regions.length : index === letterIndex ? keyIndex : 0;
-      for (const region of regions.slice(0, count)) {
-        context.fillStyle = region.color;
-        if (region.pivot !== undefined) {
-          const boundary = Math.max(region.x, Math.min(region.pivot, region.x + region.width));
-          context.fillRect(region.x, region.leftEnd, boundary - region.x, 256 - region.leftEnd);
-          context.fillRect(boundary, region.rightEnd, region.x + region.width - boundary, 256 - region.rightEnd);
-        } else {
-          context.fillRect(region.x, region.y, region.width, region.height);
-        }
-      }
+    glyphs.forEach((glyph, index) => {
+      glyph.canvas.classList.toggle('current', index === letterIndex);
+      if (!glyph.context) return;
+      const count = index < letterIndex ? glyph.parts.length : index === letterIndex ? keyIndex : 0;
+      paintSyllable(glyph, count);
     });
   }
 
