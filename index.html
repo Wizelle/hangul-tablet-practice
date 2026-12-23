@@ -899,7 +899,7 @@ document.addEventListener('keyup',e=>{
 /* 상단 버튼 */
 longPress($('homeBtn'),1000,goHome,'길게 누르면 처음으로 가요');
 longPress($('gearBtn'),1200,openSettings,'길게 누르면 교사 설정이 열려요');
-$('speakBtn').addEventListener('click',()=>{if(P&&P.it)say([P.it.text])});
+$('speakBtn').addEventListener('click',()=>{if(P&&P.it&&!P.lock)say([P.it.text])});
 
 const docEl=document.documentElement;
 const canFs=!!(docEl.requestFullscreen||docEl.webkitRequestFullscreen)&&(document.fullscreenEnabled||document.webkitFullscreenEnabled);
