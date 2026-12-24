@@ -798,27 +798,26 @@ function handleInput(code,shift){
     const it=P.it,syl=Array.from(it.text)[ex.u];
     const unitDone=ex.ch!==' '&&(P.pos>=P.seq.length||P.seq[P.pos].u!==ex.u);
     if(P.pos>=P.seq.length){
-      P.lock=true;snd.item();
+      P.lock=true;snd.ok();
       const tb=$('tbox');tb.classList.add('good');
       renderTarget();renderNext();updateLive();
       const texts=[];
       if(set.sayChar&&unitDone)texts.push(syl);
       if(set.sayWord)texts.push(it.text);
-      const started=performance.now();
-      const next=()=>{
-        const wait=Math.max(texts.length?800:0,(set.sDone?1400:750)-(performance.now()-started));
-        setTimeout(()=>{
-          tb.classList.remove('good');
-          if(!P||P.it!==it)return;
-          P.idx++;updateBar();
-          if(P.idx>=P.items.length)finish();else loadItem();
-        },wait);
-      };
-      /* 솔미(1.1초)가 끝난 뒤에 읽음 */
+      /* 마지막 글자 → 낱말 전체 → 솔미(1.1초) → 다음 낱말 또는 완료음 */
       const run=P;
-      if(!texts.length)next();
-      else if(set.sDone)setTimeout(()=>{if(P===run)say(texts,next)},1300);
-      else say(texts,next);
+      const next=()=>{
+        tb.classList.remove('good');
+        if(P!==run)return;
+        P.idx++;updateBar();
+        if(P.idx>=P.items.length)finish();else loadItem();
+      };
+      const chime=()=>{
+        if(P!==run)return;
+        snd.item();
+        setTimeout(next,set.sDone?1600:texts.length?800:750);
+      };
+      if(texts.length)say(texts,()=>setTimeout(chime,set.sDone?200:0));else chime();
       return;
     }
     if(set.sayChar&&unitDone)say([syl]);
